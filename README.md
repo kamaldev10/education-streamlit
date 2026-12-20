@@ -26,7 +26,7 @@ Jaya Jaya Institut adalah institusi pendidikan tinggi yang berdiri sejak tahun 2
 
 ### Persiapan
 
-Sumber data: dataset students' performance dari Dicoding (salinannya ada di `data/data.csv`, pemisah `;`). Dataset berisi 4.424 mahasiswa dan 37 kolom, tanpa missing value maupun duplikat. Kode kategori diterjemahkan dengan `labels.py` sesuai deskripsi dataset UCI *Predict Students' Dropout and Academic Success*.
+Sumber data: dataset **students' performance** dari Dicoding: https://github.com/dicodingacademy/dicoding_dataset/blob/main/students_performance/README.md (salinannya ada di `data/data.csv`, pemisah `;`). Dataset ini berasal dari UCI Machine Learning Repository, [Predict Students' Dropout and Academic Success](https://archive.ics.uci.edu/dataset/697/predict+students+dropout+and+academic+success). Dataset berisi 4.424 mahasiswa dan 37 kolom, tanpa missing value maupun duplikat. Kode kategori diterjemahkan dengan `labels.py` sesuai deskripsi dataset di UCI.
 
 Struktur proyek:
 
@@ -40,7 +40,7 @@ Struktur proyek:
 ├── app.py                        # prototype Streamlit
 ├── labels.py                     # peta kode kategori -> label
 ├── metabase.db.mv.db             # database Metabase berisi dashboard
-├── alimusthafakamal_dicoding-dashboard.png
+├── alimusthafakamal-dashboard.png  # screenshot dashboard
 ├── requirements.txt              # library Python (notebook + prototype)
 ├── Dockerfile                    # image prototype Streamlit
 ├── docker-compose.yml            # menjalankan Metabase (dengan dashboard) + prototype
@@ -59,9 +59,14 @@ jupyter notebook notebook.ipynb  # menjalankan ulang analisis, membuat data/stud
 
 ## Business Dashboard
 
-Dashboard **Student Dropout Monitoring - Jaya Jaya Institut** dibuat dengan Metabase, dengan sumber data tabel `students` di `data/students.db` (SQLite). Screenshot: `alimusthafakamal_dicoding-dashboard.png`.
+Dashboard **Student Dropout Monitoring - Jaya Jaya Institut** dibuat dengan **Metabase v0.66.2** (image Docker `metabase/metabase:v0.66.2`, versi stable yang lebih baru dari v0.46.4 di latihan). Sumber datanya adalah tabel `students` di `data/students.db` (SQLite). Screenshot: `alimusthafakamal-dashboard.png`.
 
-![Dashboard](alimusthafakamal_dicoding-dashboard.png)
+**Tujuan dashboard:** membantu manajemen dan staf akademik Jaya Jaya Institut untuk
+1. memonitor kondisi dropout saat ini (dropout rate, jumlah dropout, graduation rate);
+2. memahami faktor akademik, finansial, dan demografis yang paling berkaitan dengan dropout;
+3. menentukan prioritas intervensi, baik per kelompok mahasiswa maupun per jurusan (dengan filter **Course**).
+
+![Dashboard](alimusthafakamal-dashboard.png)
 
 Isi dashboard (semua kartu dapat difilter per **Course/jurusan**):
 
@@ -73,6 +78,13 @@ Isi dashboard (semua kartu dapat difilter per **Course/jurusan**):
 | Finansial | Dropout rate menurut uang kuliah up to date, debtor, beasiswa | Faktor finansial |
 | Demografi | Dropout rate menurut kelompok usia saat mendaftar, gender dan waktu kuliah (pagi/malam) | Kelompok rentan |
 | Jurusan | Dropout rate per jurusan | Prioritas program studi |
+
+**Insight utama dari dashboard:**
+- **Dropout rate 32,1%** (1.421 dari 4.424 mahasiswa) dan graduation rate hanya 49,9%.
+- **Performa akademik adalah sinyal paling jelas.** Rata-rata MK lulus mahasiswa dropout hanya 2,55 (semester 1) dan 1,94 (semester 2), dibanding 6,23 dan 6,18 pada graduate. Rata-rata nilainya juga turun dari 7,26 ke 5,90, sedangkan nilai graduate stabil sekitar 12,6–12,7. Mahasiswa yang tidak lulus satu MK pun di semester 2 dropout **83,6%**, dan yang lulus 6 MK atau lebih hanya **7,4%**.
+- **Finansial:** dropout rate mahasiswa yang uang kuliahnya tidak up to date **86,6%** (vs 24,7%), debtor **62,0%** (vs 28,3%), dan penerima beasiswa hanya **12,2%** (vs 38,7%).
+- **Demografi:** dropout rate naik dari 21,2% (usia daftar ≤ 20) ke 59,8% (usia 26–30). Laki-laki kelas malam paling rentan (55,6%), perempuan kelas pagi paling aman (23,9%).
+- **Jurusan:** dropout tertinggi di Biofuel Production Technologies (66,7%), Equinculture (55,3%), Informatics Engineering (54,1%), dan Management evening (50,7%). Terendah di Nursing (15,4%).
 
 Akses dashboard dengan Metabase (dari folder proyek):
 
@@ -86,7 +98,7 @@ Alternatif tanpa compose:
 
 ```bash
 docker create --name metabase -p 3000:3000 \
-  -v "$(pwd)/data:/data" metabase/metabase:latest
+  -v "$(pwd)/data:/data" metabase/metabase:v0.66.2
 docker cp metabase.db.mv.db metabase:/metabase.db/metabase.db.mv.db
 docker start metabase
 ```
@@ -105,7 +117,7 @@ Prototype (`app.py`) adalah aplikasi Streamlit untuk staf akademik. Isi data mah
 - **probabilitas dropout** beserta kategori risiko (rendah < 40%, sedang 40–70%, tinggi ≥ 70%) dan saran tindakan;
 - **faktor risiko yang terdeteksi** (misalnya uang kuliah belum lunas atau tidak ada MK yang lulus), beserta dropout rate historisnya.
 
-Model yang dipakai adalah Random Forest dengan 17 fitur (ROC-AUC 0,93 dan recall dropout 81% pada test set).
+Model yang dipakai adalah Random Forest dengan 17 fitur. Untuk kelas Dropout pada test set: recall 0,81, precision 0,80, F1 0,80. ROC-AUC-nya 0,93.
 
 Menjalankan di lokal:
 
@@ -126,11 +138,33 @@ Link prototype di Streamlit Community Cloud: **https://education-kamaldev.stream
 
 ## Conclusion
 
-1. **Tingkat dropout Jaya Jaya Institut adalah 32,1%** (1.421 dari 4.424 mahasiswa). Hampir satu dari tiga mahasiswa tidak menyelesaikan studinya.
-2. **Performa akademik semester berjalan adalah faktor terkuat.** Mahasiswa yang tidak lulus satu pun MK di semester 2 memiliki dropout rate **83,6%**, sedangkan yang lulus 6 MK atau lebih hanya **7,4%**. Nilai masuk (admission grade) hanya sedikit berbeda antar status, jadi risiko dropout lebih terlihat dari performa selama kuliah daripada saat masuk.
-3. **Kondisi finansial sangat berpengaruh.** Dropout rate mahasiswa dengan uang kuliah tidak up to date adalah **86,6%** (vs 24,7%), debtor **62,0%** (vs 28,3%), sedangkan penerima beasiswa hanya **12,2%** (vs 38,7%).
-4. **Kelompok demografis yang rentan:** mahasiswa yang mendaftar di usia **di atas 25 tahun** (dropout rate di atas 50%), **laki-laki** (45%, terutama kelas malam 55,6%), serta jurusan **Biofuel Production Technologies, Equinculture, Informatics Engineering, dan Management (evening)** (dropout rate di atas 50%). Nursing adalah yang terendah (15,4%).
-5. **Model Random Forest** dapat mendeteksi calon dropout dengan **ROC-AUC 0,93**, **recall 81%** dan akurasi 87% pada test set, hanya memakai 17 fitur yang tersedia di sistem akademik. Model ini dipakai di prototype Streamlit agar staf dapat langsung menilai risiko setiap mahasiswa.
+Jawaban atas setiap permasalahan bisnis (angka dari `notebook.ipynb` dan dashboard):
+
+**1. Berapa tingkat dropout saat ini?**
+Tingkat dropout Jaya Jaya Institut adalah **32,1%** (1.421 dari 4.424 mahasiswa), dengan 49,9% lulus dan 17,9% masih terdaftar. Hampir satu dari tiga mahasiswa tidak menyelesaikan studinya.
+
+**2. Faktor apa yang paling memengaruhi dropout?**
+- **Akademik (paling kuat):** jumlah MK lulus dan nilai semester 1 dan 2 memiliki korelasi terkuat dengan dropout (sekitar −0,48 sampai −0,57) dan menjadi 4 fitur terpenting di model. Dropout rate **83,6%** jika tidak lulus satu MK pun di semester 2, dan **7,4%** jika lulus 6 MK atau lebih. Sebaliknya, median nilai masuk hanya sedikit berbeda (123,6 dropout vs 127,4 graduate), jadi risiko lebih terlihat dari performa selama kuliah.
+- **Finansial:** uang kuliah tidak up to date → dropout **86,6%** (vs 24,7%), debtor → **62,0%** (vs 28,3%), penerima beasiswa → **12,2%** (vs 38,7%).
+- **Demografis:** usia saat mendaftar di atas 25 tahun → **55,9%**, laki-laki → **45,1%** (perempuan 25,1%), kelas malam → **42,9%** (kelas pagi 30,8%). Jurusan dengan dropout di atas 50%: Biofuel Production Technologies, Equinculture, Informatics Engineering, dan Management (evening).
+
+**Profil mahasiswa dengan risiko dropout tertinggi:** mahasiswa yang memiliki **gabungan beberapa faktor risiko**, yaitu tidak lulus MK di semester 2, uang kuliah tidak up to date atau berstatus debtor, mendaftar di usia di atas 25 tahun, laki-laki, dan tanpa beasiswa. Menurut notebook:
+- uang kuliah tidak up to date dan tidak lulus satu MK pun di semester 2 → dropout **97,0%** (265 mahasiswa);
+- usia daftar di atas 25 dan tidak lulus satu MK pun di semester 2 → dropout **96,2%** (346 mahasiswa);
+- memiliki 4 dari 6 faktor risiko atau lebih → dropout **92,1%** (470 mahasiswa), dibanding **5,3%** tanpa faktor risiko;
+- bahkan sebelum ada nilai kuliah, laki-laki, usia daftar di atas 25, dan tanpa beasiswa → dropout **66,8%** (455 mahasiswa).
+
+**3. Bagaimana memonitor performa mahasiswa?**
+Dashboard Metabase **Student Dropout Monitoring** menampilkan KPI dropout serta dropout rate menurut faktor akademik, finansial, demografis, dan jurusan, dengan filter per jurusan. Dengan dashboard ini, institut dapat memantau kelompok mana yang paling berisiko dan menilai dampak intervensi dari waktu ke waktu.
+
+**4. Bagaimana mengidentifikasi mahasiswa berisiko lebih awal?**
+Model **Random Forest** dengan 17 fitur dipilih dari perbandingan dengan Logistic Regression dan Gradient Boosting (ROC-AUC cross-validation 0,913, tertinggi). Pada test set (885 mahasiswa), performa untuk kelas **Dropout** adalah:
+- **recall 0,81:** 229 dari 284 mahasiswa dropout terdeteksi;
+- **precision 0,80:** dari 285 mahasiswa yang diprediksi dropout, 229 benar dropout (56 sebenarnya tidak);
+- **F1-score 0,80**;
+- **ROC-AUC 0,93** dan akurasi 0,87.
+
+Model ini dipakai lewat prototype Streamlit (https://education-kamaldev.streamlit.app/). Staf akademik cukup memasukkan data mahasiswa setelah semester berjalan untuk mendapatkan probabilitas dropout, kategori risiko, dan faktor risikonya, lalu memprioritaskan bimbingan untuk mahasiswa berisiko tinggi. Salah prediksi pada mahasiswa yang sebenarnya aman hanya berarti bimbingan tambahan, jadi kesalahan jenis ini masih dapat diterima.
 
 ### Rekomendasi Action Items
 
