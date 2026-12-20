@@ -41,7 +41,9 @@ Struktur proyek:
 ├── labels.py                     # peta kode kategori -> label
 ├── metabase.db.mv.db             # database Metabase berisi dashboard
 ├── alimusthafakamal_dicoding-dashboard.png
-├── requirements.txt
+├── requirements.txt              # library Python (notebook + prototype)
+├── Dockerfile                    # image prototype Streamlit
+├── docker-compose.yml            # menjalankan Metabase (dengan dashboard) + prototype
 └── README.md
 ```
 
@@ -51,7 +53,6 @@ Setup environment:
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pip install jupyter              # untuk menjalankan ulang notebook
 
 jupyter notebook notebook.ipynb  # menjalankan ulang analisis, membuat data/students.db dan model
 ```
@@ -73,7 +74,15 @@ Isi dashboard (semua kartu dapat difilter per **Course/jurusan**):
 | Demografi | Dropout rate menurut kelompok usia saat mendaftar, gender dan waktu kuliah (pagi/malam) | Kelompok rentan |
 | Jurusan | Dropout rate per jurusan | Prioritas program studi |
 
-Akses dashboard dengan Metabase:
+Akses dashboard dengan Metabase (dari folder proyek):
+
+```bash
+docker compose up -d metabase
+```
+
+Compose langsung memakai `metabase.db.mv.db` di folder proyek sebagai database Metabase (`MB_DB_FILE`), sehingga dashboard langsung tersedia.
+
+Alternatif tanpa compose:
 
 ```bash
 docker create --name metabase -p 3000:3000 \
@@ -105,7 +114,13 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Aplikasi terbuka di http://localhost:8501.
+Atau dengan Docker:
+
+```bash
+docker compose up -d app
+```
+
+Aplikasi terbuka di http://localhost:8501. Perintah `docker compose up -d` menjalankan dashboard dan prototype sekaligus.
 
 Link prototype di Streamlit Community Cloud: **https://education-kamaldev.streamlit.app/**
 
