@@ -107,7 +107,7 @@ streamlit run app.py
 
 Aplikasi terbuka di http://localhost:8501.
 
-Link prototype di Streamlit Community Cloud: **https://<isi-link-streamlit>.streamlit.app**
+Link prototype di Streamlit Community Cloud: **https://education-kamaldev.streamlit.app/**
 
 ## Conclusion
 
